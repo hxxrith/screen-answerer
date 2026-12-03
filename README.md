@@ -112,6 +112,22 @@ Output is a JSON `RenderPlan` with one card per question: index, question, answe
 - The HTML dock escapes all text before embedding.
 - Built with the Konoha workflow: `check_readiness` → `@anbu` execution → `cargo test` → `@kage` review gate.
 
+## Browser extension (Rust/WASM core)
+
+The same Rust core is compiled to WebAssembly and shipped as a Chrome MV3 extension under `extension/`.
+
+```bash
+wasm-pack build wasm --target web --out-dir ../extension/wasm --release
+```
+
+- `extension/manifest.json` — `<all_urls>` content script, background, popup.
+- `extension/content.js` — thin shim: builds a `PageSnapshot`, calls the WASM `extract`/`ask`/`plan` functions, renders cards inline or in the edge dock.
+- `wasm/src/lib.rs` — `wasm-bindgen` exports; extraction and rendering reuse the Rust core; the AI call uses browser `fetch`, so no Rust HTTP stack in WASM.
+- Load unpacked: `chrome://extensions/` → Developer mode → select `extension/`.
+- Set the OpenAI-compatible base URL / model in the popup (same settings as the CLI).
+
+The extension and CLI share `model.rs`, `platform.rs`, `scrape.rs`, and `render.rs` — one implementation, two hosts.
+
 ## License
 
 MIT

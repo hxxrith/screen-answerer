@@ -1,0 +1,11 @@
+{
+  "url": "https://docs.google.com/forms/d/e/sample/viewform",
+  "title": "Sample quiz",
+  "text": "Which layer is responsible for routing?\nWhat is 2+2?",
+  "nodes": [
+    { "selector": "[role=group]", "text": "Which layer is responsible for routing?", "visible": true },
+    { "selector": "[role=radio]", "text": "Network", "visible": true },
+    { "selector": "[role=radio]", "text": "Application", "visible": true },
+    { "selector": "[role=group]", "text": "What is 2+2?", "visible": true }
+  ]
+}

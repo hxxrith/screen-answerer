@@ -1,32 +1,59 @@
-const KEYS = ["baseUrl","apiKey","model","platformMode","platformOverride","placement","edgeSide","edgeWidth","temperature","maxTokens"];
-document.addEventListener("DOMContentLoaded", () => {
+import { parseProvider } from "./provider-config.js";
+
+document.addEventListener("DOMContentLoaded", async () => {
   const el = (id) => document.getElementById(id);
   const status = el("status");
-  chrome.storage.sync.get(KEYS, (s) => {
-    el("baseUrl").value = s.baseUrl || "http://127.0.0.1:20128/v1";
-    el("apiKey").value = s.apiKey || "";
-    el("model").value = s.model || "local-model";
-    el("platformMode").value = s.platformMode || "auto";
-    el("platformOverride").value = s.platformOverride || "custom";
-    el("placement").value = s.placement || "platform-default";
-    el("edgeSide").value = s.edgeSide || "right";
-  });
-  el("save").addEventListener("click", () => {
-    chrome.storage.sync.set({
-      baseUrl: el("baseUrl").value.trim(), apiKey: el("apiKey").value.trim(),
-      model: el("model").value.trim(), platformMode: el("platformMode").value,
-      platformOverride: el("platformOverride").value, placement: el("placement").value,
-      edgeSide: el("edgeSide").value, edgeWidth: 360, temperature: 0.1, maxTokens: 1024,
-    }, () => { status.textContent = "Saved."; setTimeout(() => status.textContent = "", 1800); });
-  });
-  el("process").addEventListener("click", () => {
-    status.textContent = "Answering…";
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (!tabs[0]?.id) { status.textContent = "No tab."; return; }
-      chrome.tabs.sendMessage(tabs[0].id, { action: "processPage" }, (r) => {
-        status.textContent = r?.ok ? "Answers ready." : "Check page console.";
-        setTimeout(() => status.textContent = "", 2500);
+  const process = el("process");
+  const sendLabel = el("providerStatus");
+  const fields = ["baseUrl", "model", "platformMode", "platformOverride", "placement", "edgeSide"];
+  let savedBase;
+  let current;
+  function refreshLabel() {
+    sendLabel.textContent = savedBase && current?.url ?
+      "Send extracted questions from " + new URL(current.url).host + " to " + new URL(savedBase).host + "." : "";
+    process.disabled = !savedBase || !current?.url || el("baseUrl").value.trim() !== savedBase;
+  }
+  try {
+    [current] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!/^https?:\/\//.test(current?.url || "")) current = null;
+    const init = await chrome.runtime.sendMessage({ action: "readProvider" });
+    if (!init?.ok) throw new Error(init?.error || "Unable to read settings.");
+    for (const key of fields) el(key).value = init[key];
+    savedBase = init.baseUrl;
+    if (init.configured) el("apiKey").placeholder = "Key saved on this device";
+    refreshLabel();
+  } catch (error) { status.textContent = error.message; }
+  el("baseUrl").addEventListener("input", refreshLabel);
+  el("save").addEventListener("click", async () => {
+    try {
+      const response = await chrome.runtime.sendMessage({ action: "saveProvider",
+        ...Object.fromEntries(fields.map((key) => [key, el(key).value.trim()])),
+        apiKey: el("apiKey").value.trim(),
       });
-    });
+      if (!response?.ok) throw new Error(response?.error || "Unable to save settings.");
+      if (el("apiKey").value.trim()) el("apiKey").placeholder = "Key saved on this device";
+      else if (savedBase !== response.baseUrl) el("apiKey").placeholder = "API key (blank for local)";
+      el("apiKey").value = "";
+      el("baseUrl").value = savedBase = response.baseUrl;
+      refreshLabel();
+      status.textContent = "Saved on this device.";
+    } catch (error) { status.textContent = error.message; }
+  });
+  process.addEventListener("click", async () => {
+    if (process.disabled) return;
+    process.disabled = true;
+    try {
+      const provider = parseProvider(savedBase);
+      // Called directly in the popup click handler to retain Chrome's user gesture.
+      if (!await chrome.permissions.request({ origins: [provider.permission] })) {
+        throw new Error("Provider access was declined.");
+      }
+      status.textContent = "Sending extracted questions…";
+      const result = await chrome.runtime.sendMessage({ action: "processPage",
+        approvedBase: provider.base, tabId: current.id, tabUrl: current.url });
+      if (!result?.ok) throw new Error(result?.error || "Unable to process this tab.");
+      status.textContent = result.count ? "Answers ready." : "No questions found.";
+    } catch (error) { status.textContent = error.message; }
+    finally { refreshLabel(); }
   });
 });

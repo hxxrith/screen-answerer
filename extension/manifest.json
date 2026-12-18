@@ -1,26 +1,47 @@
 {
   "manifest_version": 3,
   "name": "Screen Answerer (Rust Core)",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Platform-aware screen answerer powered by a Rust/WASM core and any OpenAI-compatible API.",
-  "permissions": ["activeTab", "scripting", "storage"],
-  "host_permissions": ["<all_urls>"],
-  "background": { "service_worker": "background.js", "type": "module" },
-  "action": { "default_popup": "popup.html" },
-  "content_scripts": [{
-    "matches": ["<all_urls>"],
-    "js": ["content.js"],
-    "all_frames": true,
-    "run_at": "document_idle"
-  }],
-  "web_accessible_resources": [{
-    "resources": ["wasm/*"],
-    "matches": ["<all_urls>"]
-  }],
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "wasm/screen_answerer_wasm.js",
+        "wasm/screen_answerer_wasm_bg.wasm"
+      ],
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ]
+    }
+  ],
   "commands": {
     "answer-page": {
-      "suggested_key": { "default": "Alt+Shift+Q" },
-      "description": "Answer all questions on this screen"
+      "suggested_key": {
+        "default": "Alt+Shift+Q"
+      },
+      "description": "Answer this tab using an already permitted local provider"
     }
+  },
+  "minimum_chrome_version": "106",
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
   }
 }

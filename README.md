@@ -131,3 +131,8 @@ The extension and CLI share `model.rs`, `platform.rs`, `scrape.rs`, and `render.
 ## License
 
 MIT
+
+### Extension privacy
+Open the extension popup on a tab to send the extracted questions. The extension does not automatically read tabs or inject a floating button. The shortcut works only with a loopback provider already granted through the popup; a remote provider always requires the popup. Chrome requests optional access to the selected provider host; the request uses the exact configured URL and never follows redirects. Remote providers require HTTPS. Answers are displayed in the selected page, where the page can read them.
+
+The service worker stores credentials in trusted local extension storage, not in Chrome Sync, and does not expose them to page scripts. On upgrade it removes the old synced credentials after migrating any saved key; changing the provider URL does not reuse a key. Rotate keys previously synced if you do not trust all devices on your Chrome profile.

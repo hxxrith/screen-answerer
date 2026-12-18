@@ -16,6 +16,6 @@ small{display:block;margin-top:10px;color:#6d7c92;text-align:center}
 <select id="platformOverride"><option value="netacad">NetAcad</option><option value="wayground">Wayground</option><option value="googleform">Google Forms</option><option value="custom">Custom</option></select>
 <label>Placement</label><select id="placement"><option value="platform-default">Platform default</option><option value="inline">Inline</option><option value="edge">Edge dock</option></select>
 <label>Edge side</label><select id="edgeSide"><option value="right">Right</option><option value="left">Left</option></select>
-<button id="save">Save</button><button id="process">Answer this Screen</button>
-<div id="status"></div><small>Alt+Shift+Q — answer screen</small>
-<script src="popup.js"></script></body></html>
+<button id="save">Save</button><button id="process" disabled>Send questions from this tab</button><p id="providerStatus"></p>
+<div id="status"></div><small>Alt+Shift+Q: permitted local provider only</small>
+<script type="module" src="popup.js"></script></body></html>
